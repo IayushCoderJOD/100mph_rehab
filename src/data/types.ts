@@ -182,12 +182,17 @@ export interface SessionExercise {
 
 /**
  * A member's training week, written by their physio: each day carries the
- * exercises to be done with a prescription for each, and an empty day is rest.
+ * exercises to be done with a prescription for each, and notes for work with
+ * no video. A day with neither is rest, and may carry the physio's own text.
  * This is what a member trains on; the program is only a focus area now.
  */
 export interface WeeklyPlan {
   user_id: UUID;
   days: WeeklyPlanDays;
+  /** Every day present. Optional only because an API older than this build leaves it out. */
+  notes?: Partial<Record<DayOfWeek, DayNote[]>>;
+  /** Only the rest days the physio wrote their own text for. */
+  rest_days?: Partial<Record<DayOfWeek, RestDayText>>;
   updated_by: UUID | null;
   updated_by_name: string | null;
   updated_at: string | null;
@@ -201,6 +206,20 @@ export interface PlannedLine {
   sort_order: number;
   prescription: string;
   exercise: Exercise | null;
+}
+
+/** A row of work with no video behind it, such as a run or a ride. Blank cells are ''. */
+export interface DayNote {
+  activity: string;
+  duration: string;
+  intensity: string;
+  note: string;
+}
+
+/** What a rest day says in place of the app's own rest text. Either part may be blank. */
+export interface RestDayText {
+  title: string;
+  message: string;
 }
 
 /** A day's check-in as the app renders it. */

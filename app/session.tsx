@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { IconButton } from '@/components/common';
-import { ExerciseRow } from '@/components/session';
+import { ExerciseRow, NotesTable } from '@/components/session';
 import { Button, Screen, SegmentedControl, Text } from '@/components/ui';
 import { formatShortDate } from '@/data';
 import { useI18n } from '@/i18n';
@@ -24,6 +24,7 @@ export default function SessionScreen() {
   const targetIso = date ?? todayIso;
   const day = dayFor(targetIso);
   const plan = day.plan;
+  const notes = day.notes;
 
   const isToday = targetIso === todayIso;
   const isFuture = targetIso > todayIso;
@@ -77,7 +78,7 @@ export default function SessionScreen() {
   const openGuide = (exerciseId: string) =>
     router.push(isToday ? `/exercise/${exerciseId}` : `/exercise/${exerciseId}?date=${targetIso}`);
 
-  if (plan.length === 0) {
+  if (plan.length === 0 && notes.length === 0) {
     return (
       <Screen>
         <View style={styles.header}>
@@ -90,10 +91,10 @@ export default function SessionScreen() {
         </View>
         <View style={styles.empty}>
           <Text variant="title" align="center">
-            {isToday ? t.session.nothingToday : t.session.restDay}
+            {day.rest_text?.title || (isToday ? t.session.nothingToday : t.session.restDay)}
           </Text>
           <Text variant="subtitle" color="textSecondary" align="center" style={styles.emptyNote}>
-            {t.session.restNote}
+            {day.rest_text?.message || t.session.restNote}
           </Text>
         </View>
       </Screen>
@@ -140,7 +141,7 @@ export default function SessionScreen() {
         </View>
       ) : (
         <Text variant="caption" color="textSecondary" style={styles.meta}>
-          {t.session.count(plan.length)}
+          {t.common.dayContents(plan.length, notes.length)}
           {!isToday && loggable ? t.session.notLogged : ''}
         </Text>
       )}
@@ -161,6 +162,14 @@ export default function SessionScreen() {
             onGuide={() => openGuide(exercise.id)}
           />
         ))}
+        {notes.length > 0 ? (
+          <View style={[styles.notes, plan.length > 0 && styles.notesAfterList]}>
+            <Text variant="label" color="textSecondary" style={styles.kicker}>
+              {t.notes.title}
+            </Text>
+            <NotesTable rows={notes} />
+          </View>
+        ) : null}
       </ScrollView>
 
       <View style={[styles.footer, { borderTopColor: theme.colors.border }]}>
@@ -186,6 +195,18 @@ export default function SessionScreen() {
             loading={saving}
             onPress={() => void finish()}
           />
+        ) : plan.length === 0 ? (
+          // Only notes: nothing to tick off one by one, so no guided mode.
+          <>
+            <Text variant="caption" color="textMuted" align="center" style={styles.modeNote}>
+              {isToday ? t.session.logTodayNote : t.session.logPastNote(dayName)}
+            </Text>
+            <Button
+              label={isToday ? t.session.logComplete : t.session.logDayComplete(dayName)}
+              loading={saving}
+              onPress={() => void finish()}
+            />
+          </>
         ) : (
           <>
             <SegmentedControl<Mode>
@@ -235,4 +256,6 @@ const styles = StyleSheet.create({
   modeNote: { paddingHorizontal: 12 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 },
   emptyNote: { paddingHorizontal: 24 },
+  notes: { gap: 10 },
+  notesAfterList: { marginTop: 10 },
 });

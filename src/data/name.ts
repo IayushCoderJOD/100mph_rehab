@@ -15,3 +15,14 @@ export function firstName(fullName: string | null | undefined): string | null {
   const named = parts.filter((part) => !HONORIFICS.has(part.toLowerCase()));
   return (named[0] ?? parts[0]) || null;
 }
+
+/**
+ * A removed exercise takes its name with it, but every id is "ex_" plus the
+ * name it was created with (ExerciseLibrary.slug on the server), so the id
+ * reads back close enough to recognise: ex_back_extension → Back Extension.
+ */
+export function nameFromExerciseId(exerciseId: string): string {
+  const words = exerciseId.replace(/^ex_/, '').split('_').filter(Boolean);
+  if (words.length === 0) return exerciseId;
+  return words.map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+}

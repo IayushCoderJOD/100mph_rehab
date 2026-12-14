@@ -12,7 +12,7 @@ import { AssignedExerciseCard, WeekOverview } from '@/components/plan';
 import { SessionStats } from '@/components/session';
 import { DetailRow } from '@/components/settings';
 import { Button, Card, Loader, Screen, Text } from '@/components/ui';
-import { ageFrom, formatLongDate, formatShortDate, mock } from '@/data';
+import { ageFrom, formatLongDate, formatShortDate, mock, planIsEmpty } from '@/data';
 import { useDirectory } from '@/directory/DirectoryProvider';
 import { useI18n } from '@/i18n';
 import { useDismiss } from '@/navigation/useDismiss';
@@ -219,9 +219,7 @@ export default function AdminClientScreen() {
         {can('clients.assign_exercise') ? (
           <Button
             label={
-              detail?.plan && Object.values(detail.plan.days).some((d) => d.length > 0)
-                ? t.adminClient.editWeek
-                : t.adminClient.writeWeek
+              !planIsEmpty(detail?.plan) ? t.adminClient.editWeek : t.adminClient.writeWeek
             }
             variant="secondary"
             fullWidth={false}

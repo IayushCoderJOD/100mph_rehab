@@ -1,5 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
-import { WEEK_DAYS, WeeklyPlan } from '@/data';
+import { WEEK_DAYS, WeeklyPlan, nameFromExerciseId, notesOn, planIsEmpty, restTextOn } from '@/data';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
 import { Card } from '../ui/Card';
@@ -11,25 +11,34 @@ type WeekOverviewProps = {
 };
 
 /**
- * A client's week at a glance for the coach: which days train, and on what.
- * Read-only; tapping it opens the editor.
+ * A client's week at a glance for the coach: which days train, and on what,
+ * and what a rest day says when the coach wrote it. Read-only; tapping it
+ * opens the editor.
  */
 export function WeekOverview({ plan, onPress }: WeekOverviewProps) {
   const { theme } = useTheme();
   const { t, localize } = useI18n();
-  const hasWork = !!plan && WEEK_DAYS.some((day) => (plan.days[day]?.length ?? 0) > 0);
+  const isEmpty = planIsEmpty(plan);
 
   return (
     <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? 'button' : undefined}>
       <Card style={styles.card}>
-        {!hasWork ? (
+        {isEmpty ? (
           <Text variant="caption" color="textSecondary" align="center" style={styles.empty}>
             {t.weekOverview.empty}
           </Text>
         ) : (
           WEEK_DAYS.map((day, index) => {
             const lines = [...(plan?.days[day] ?? [])].sort((a, b) => a.sort_order - b.sort_order);
-            const names = lines.map((line) => (line.exercise ? localize.exercise(line.exercise).name : line.exercise_id));
+            const names = [
+              ...lines.map((line) =>
+                line.exercise
+                  ? localize.exercise(line.exercise).name
+                  : t.weekOverview.removed(nameFromExerciseId(line.exercise_id))
+              ),
+              ...notesOn(plan, day).map((row) => row.activity),
+            ];
+            const restTitle = names.length === 0 ? restTextOn(plan, day)?.title.trim() || null : null;
             return (
               <View
                 key={day}
@@ -39,22 +48,25 @@ export function WeekOverview({ plan, onPress }: WeekOverviewProps) {
                 ]}
               >
                 <View style={styles.day}>
-                  <Text variant="bodyStrong" color={lines.length === 0 ? 'textMuted' : 'textPrimary'}>
+                  <Text variant="bodyStrong" color={names.length === 0 ? 'textMuted' : 'textPrimary'}>
                     {t.days.short[day]}
                   </Text>
                 </View>
                 <Text
                   variant="caption"
-                  color={lines.length === 0 ? 'textMuted' : 'textSecondary'}
+                  color={names.length === 0 ? 'textMuted' : 'textSecondary'}
                   numberOfLines={2}
                   style={styles.names}
-                  accessibilityLabel={t.weekOverview.dayA11y(t.days.long[day], names.join(t.common.listSeparator))}
+                  accessibilityLabel={t.weekOverview.dayA11y(
+                    t.days.long[day],
+                    restTitle ?? names.join(t.common.listSeparator)
+                  )}
                 >
-                  {lines.length === 0 ? t.weekOverview.rest : names.join(' · ')}
+                  {names.length === 0 ? (restTitle ?? t.weekOverview.rest) : names.join(' · ')}
                 </Text>
-                {lines.length > 0 ? (
+                {names.length > 0 ? (
                   <Text variant="caption" color="textMuted">
-                    {lines.length}
+                    {names.length}
                   </Text>
                 ) : null}
               </View>

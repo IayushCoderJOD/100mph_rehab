@@ -45,6 +45,8 @@ function DayCell({
 
   const isCompleted = day.status === 'completed';
   const isRest = day.status === 'rest';
+  // A rest day the physio wrote for, e.g. a follow-up day, is not faded out.
+  const isQuietRest = isRest && !day.rest_text;
   const isMissed = day.status === 'missed';
   const glows = isCompleted || day.is_today;
 
@@ -64,7 +66,13 @@ function DayCell({
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={t.weekStrip.dayA11y(shortLabel, day.date, day.plan.length)}
+      accessibilityLabel={t.weekStrip.dayA11y(
+        shortLabel,
+        day.date,
+        isRest
+          ? day.rest_text?.title || t.weekStrip.rest
+          : t.common.dayContents(day.plan.length, day.notes.length)
+      )}
     >
       <Text variant="caption" color={day.is_today ? 'accentText' : 'textSecondary'}>
         {shortLabel}
@@ -78,7 +86,7 @@ function DayCell({
             borderRadius: size / 2,
             borderColor,
             backgroundColor: isCompleted ? theme.colors.accentSoft : 'transparent',
-            opacity: isRest ? 0.6 : isMissed ? 0.75 : 1,
+            opacity: isQuietRest ? 0.6 : isMissed ? 0.75 : 1,
           },
           glows &&
             !isRest && {

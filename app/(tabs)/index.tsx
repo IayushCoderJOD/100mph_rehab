@@ -5,7 +5,7 @@ import { useAuth } from '@/auth/AuthProvider';
 import { useCheckIns } from '@/checkin/CheckInProvider';
 import { AppHeader, LanguageSelect, ThemeToggle } from '@/components/common';
 import { CheckInRow, PracticeOverview, WeekStrip, WorkoutCompleteCard } from '@/components/home';
-import { SessionSummaryCard } from '@/components/session';
+import { NotesTable, SessionSummaryCard } from '@/components/session';
 import { Button, Card, Loader, Logo, Screen, Text } from '@/components/ui';
 import { firstName } from '@/data';
 import { useI18n } from '@/i18n';
@@ -26,7 +26,9 @@ export default function HomeScreen() {
   const greeting = firstName(user?.full_name) ?? t.home.greetingFallback;
 
   const todayPlan = today?.plan ?? [];
-  const isRestDay = todayPlan.length === 0;
+  const todayNotes = today?.notes ?? [];
+  const isRestDay = todayPlan.length === 0 && todayNotes.length === 0;
+  const restText = today?.rest_text ?? null;
   const completedToday = today?.status === 'completed';
 
   // A day this week that had work, has passed, and was never logged. One
@@ -91,21 +93,43 @@ export default function HomeScreen() {
             <WorkoutCompleteCard />
           ) : isRestDay ? (
             <Card variant="alt" style={styles.rest}>
-              <Text variant="heading" align="center">
-                {t.home.restTitle}
-              </Text>
+              {restText?.title ? (
+                <>
+                  <Text variant="label" color="textSecondary" align="center" style={styles.kicker}>
+                    {t.home.today}
+                  </Text>
+                  <Text variant="heading" align="center" style={styles.restTitle}>
+                    {restText.title}
+                  </Text>
+                </>
+              ) : (
+                <Text variant="heading" align="center">
+                  {t.home.restTitle}
+                </Text>
+              )}
               <Text variant="subtitle" color="textSecondary" align="center" style={styles.noticeNote}>
-                {t.home.restNote}
+                {restText?.message || t.home.restNote}
               </Text>
             </Card>
           ) : (
-            <SessionSummaryCard
-              kicker={t.home.todaysWorkout}
-              sessionName={today ? t.home.daySession(t.days.long[today.day_of_week]) : t.home.today}
-              exerciseCount={todayPlan.length}
-              durationMin={todayPlan.length * MINUTES_PER_EXERCISE}
-              onStart={() => router.push('/session')}
-            />
+            <>
+              <SessionSummaryCard
+                kicker={t.home.todaysWorkout}
+                sessionName={today ? t.home.daySession(t.days.long[today.day_of_week]) : t.home.today}
+                exerciseCount={todayPlan.length}
+                noteCount={todayNotes.length}
+                durationMin={todayPlan.length * MINUTES_PER_EXERCISE}
+                onStart={() => router.push('/session')}
+              />
+              {todayNotes.length > 0 ? (
+                <Card>
+                  <Text variant="label" color="textSecondary" style={[styles.kicker, styles.notesKicker]}>
+                    {t.notes.today}
+                  </Text>
+                  <NotesTable rows={todayNotes} framed={false} />
+                </Card>
+              ) : null}
+            </>
           )}
 
           {missed && !error ? (
@@ -144,6 +168,9 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', gap: 8 },
   stack: { gap: 16, marginTop: 12 },
   rest: { alignItems: 'center', paddingVertical: 32 },
+  kicker: { textTransform: 'uppercase', letterSpacing: 1.4 },
+  restTitle: { marginTop: 6 },
+  notesKicker: { marginBottom: 4 },
   notice: { alignItems: 'center', paddingVertical: 28 },
   noticeNote: { marginTop: 6, paddingHorizontal: 12 },
   noticeAction: { marginTop: 16 },

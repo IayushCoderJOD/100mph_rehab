@@ -41,6 +41,15 @@ export const en = {
     trainingDays: (count: number) => `${count} training day${plural(count, '', 's')}`,
     daySplit: (count: number) => `${count} training day${plural(count, '', 's')} · ${7 - count} rest`,
     missingPrescriptions: (days: string) => `Every exercise needs a prescription. Check ${days}.`,
+    missingActivity: (days: string) => `Every note needs an activity. Check ${days}.`,
+    /** What a day holds, e.g. "4 exercises · 1 note". Empty for a rest day. */
+    dayContents: (exercises: number, notes: number) =>
+      [
+        exercises > 0 ? `${exercises} exercise${plural(exercises, '', 's')}` : '',
+        notes > 0 ? `${notes} note${plural(notes, '', 's')}` : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
     /** How a list of names is run together in a sentence. */
     listSeparator: ', ',
     lastCheckIns: (count: number) => `Last ${count} check-ins · lower is better`,
@@ -169,8 +178,8 @@ export const en = {
 
   weekStrip: {
     title: 'This Week',
-    dayA11y: (day: string, date: number, count: number) =>
-      `${day} ${date}, ${count === 0 ? 'Rest' : `${count} exercises`}`,
+    dayA11y: (day: string, date: number, contents: string) => `${day} ${date}, ${contents}`,
+    rest: 'Rest',
     editSchedule: 'Edit Schedule',
   },
 
@@ -189,6 +198,7 @@ export const en = {
   sessionSummary: {
     start: 'Start Session',
     exercises: 'Exercises',
+    notes: 'Notes',
     duration: 'Duration',
     minutes: (minutes: number) => `${minutes}m`,
   },
@@ -204,7 +214,6 @@ export const en = {
     futureNote: 'This is the plan for that day. You can log it when it comes around.',
     tooOldNote: (days: number) => `Sessions can be logged up to ${days} days back. That day is further than that.`,
     progress: (done: number, total: number) => `${done} of ${total} exercises done`,
-    count: (count: number) => `${count} exercise${plural(count, '', 's')}`,
     notLogged: ' · not logged yet',
     undo: 'Undo — Mark as Not Done',
     finish: 'Finish Session',
@@ -750,22 +759,46 @@ export const en = {
     saveWeek: (count: number) => `Save week · ${count} training day${plural(count, '', 's')}`,
     unsaved: 'Unsaved changes.',
     clientSees: 'This is what the client sees on their home screen.',
+    goneExercises: (items: string, count: number) =>
+      count === 1
+        ? `${items} is no longer in the library. Remove it, then save.`
+        : `${items} are no longer in the library. Remove them, then save.`,
+    goneItem: (name: string, day: string) => `“${name}” on ${day}`,
   },
 
   weekOverview: {
     empty: 'No week written yet. Until it is, every day shows as rest.',
     dayA11y: (day: string, names: string) => `${day}: ${names || 'rest'}`,
     rest: 'Rest',
+    removed: (name: string) => `${name} (removed)`,
     lastWrittenBy: (name: string) => `Last written by ${name}`,
   },
 
   weekEditor: {
-    dayA11y: (day: string, count: number) => `${day}, ${count === 0 ? 'rest' : `${count} exercises`}`,
+    dayA11y: (day: string, contents: string) => `${day}, ${contents || 'rest'}`,
     noDays: 'No training days yet. Pick a day and add exercises.',
     makeRest: 'Make it a rest day',
     restDay: 'Rest day',
-    restNote: (day: string) => `Add exercises to make ${day} a training day, or start from a routine.`,
+    restNote: (day: string) => `Add exercises or a note to make ${day} a training day, or start from a routine.`,
+    restText: {
+      label: 'WHAT THE CLIENT READS',
+      note: 'Left blank, they see the usual rest-day text.',
+      plain: 'Rest',
+      activeRecovery: 'Active recovery',
+      followUp: 'Follow-up',
+      titlePlaceholder: 'Rest day',
+      messagePlaceholder: 'Recovery is part of the plan.',
+      titleA11y: 'Rest day title',
+      messageA11y: 'Rest day message',
+      activeRecoveryTitle: 'Active recovery day',
+      activeRecoveryMessage:
+        'Keep moving gently today: a 20–30 minute walk, easy stretching or some mobility work. Nothing hard.',
+      followUpTitle: 'Follow-up day',
+      followUpMessage:
+        'Today is your follow-up day. Book your follow-up session with your physio so they can check your progress and plan your next step.',
+    },
     unknown: 'Unknown exercise',
+    goneNote: 'No longer in the library. Remove it to save the week.',
     moveUp: 'Move up',
     moveDown: 'Move down',
     remove: 'Remove',
@@ -775,12 +808,30 @@ export const en = {
     copy: 'Copy to days',
     addTo: (day: string) => `Add to ${day}`,
     startFrom: (day: string) => `Start ${day} from`,
-    routineNote: 'Replaces what is on the day. You can still add, remove and reorder afterwards.',
+    routineNote: 'Replaces the exercises on the day. You can still add, remove and reorder afterwards.',
     routineMeta: (count: number, minutes: number) => `${count} exercises · about ${minutes} min`,
     copyTitle: (day: string) => `Copy ${day} to`,
-    copyNote: 'A dot marks a day that already has work — copying replaces it.',
+    copyNote: 'A dot marks a day that already has something on it — copying replaces it.',
     chooseDays: 'Choose days',
     copyTo: (count: number) => `Copy to ${count} day${plural(count, '', 's')}`,
+  },
+
+  notes: {
+    title: 'Notes',
+    today: "Today's Notes",
+    hint: 'Running, cycling and anything else without a video. One row each.',
+    activity: 'Activity',
+    duration: 'Duration',
+    intensity: 'Intensity',
+    note: 'Note',
+    activityPlaceholder: 'Running',
+    durationPlaceholder: '20 min',
+    intensityPlaceholder: 'Easy pace',
+    notePlaceholder: 'Optional',
+    addRow: 'Add row',
+    removeRow: (row: number) => `Remove row ${row}`,
+    cellA11y: (column: string, row: number) => `${column}, row ${row}`,
+    limit: (max: number) => `Up to ${max} rows a day.`,
   },
 
   picker: {
