@@ -11,6 +11,8 @@ type SessionSummaryCardProps = {
   kicker?: string;
   sessionName: string;
   exerciseCount: number;
+  /** Rows of work with no video, such as a run. */
+  noteCount?: number;
   durationMin: number;
   actionLabel?: string;
   onStart?: () => void;
@@ -24,6 +26,7 @@ export function SessionSummaryCard({
   kicker,
   sessionName,
   exerciseCount,
+  noteCount = 0,
   durationMin,
   actionLabel,
   onStart,
@@ -44,8 +47,12 @@ export function SessionSummaryCard({
 
       <SessionStats
         stats={[
-          { value: `${exerciseCount}`, label: t.sessionSummary.exercises },
-          { value: t.sessionSummary.minutes(durationMin), label: t.sessionSummary.duration },
+          ...(exerciseCount > 0 ? [{ value: `${exerciseCount}`, label: t.sessionSummary.exercises }] : []),
+          ...(noteCount > 0 ? [{ value: `${noteCount}`, label: t.sessionSummary.notes }] : []),
+          // The estimate only knows exercises; a 30-minute run would make it wrong.
+          ...(exerciseCount > 0 && noteCount === 0
+            ? [{ value: t.sessionSummary.minutes(durationMin), label: t.sessionSummary.duration }]
+            : []),
         ]}
       />
 

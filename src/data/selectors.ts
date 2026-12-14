@@ -1,12 +1,14 @@
 import { DAY_SHORT, WEEK_DAYS, addDays, startOfWeek, toISODate } from './calendar';
 import {
+  DayNote,
   DayOfWeek,
   Exercise,
   ISODate,
   LearnContent,
   PlannedLine,
+  RestDayText,
   SessionStatus,
-  WeeklyPlanDays,
+  WeeklyPlan,
 } from './types';
 import { progressionLevels, signatureExercise, userProgression } from './mock';
 
@@ -18,8 +20,12 @@ export type WeekDay = {
   iso_date: ISODate;
   status: SessionStatus;
   is_today: boolean;
-  /** The day's work in running order; empty on a rest day or with no plan yet. */
+  /** The day's exercises in running order; empty on a rest day or with no plan yet. */
   plan: PlannedExercise[];
+  /** Work without a video, such as a run, as the physio wrote it. */
+  notes: DayNote[];
+  /** The physio's own words for this rest day, if they wrote any. */
+  rest_text: RestDayText | null;
 };
 
 /** One line of a session: the exercise, and what the day asks of it. */
@@ -33,6 +39,25 @@ export function toPlannedExercises(lines: PlannedLine[]): PlannedExercise[] {
   return [...lines]
     .sort((a, b) => a.sort_order - b.sort_order)
     .flatMap((line) => (line.exercise ? [{ exercise: line.exercise, prescription: line.prescription }] : []));
+}
+
+export function notesOn(plan: WeeklyPlan | null | undefined, day: DayOfWeek): DayNote[] {
+  return plan?.notes?.[day] ?? [];
+}
+
+export function restTextOn(plan: WeeklyPlan | null | undefined, day: DayOfWeek): RestDayText | null {
+  const text = plan?.rest_days?.[day];
+  return text && (text.title?.trim() || text.message?.trim()) ? text : null;
+}
+
+/** A day with only a run on it is still a training day. */
+export function hasWorkOn(plan: WeeklyPlan | null | undefined, day: DayOfWeek): boolean {
+  return (plan?.days[day]?.length ?? 0) > 0 || notesOn(plan, day).length > 0;
+}
+
+/** Nothing written on any day: no exercises, no notes, no rest-day text. */
+export function planIsEmpty(plan: WeeklyPlan | null | undefined): boolean {
+  return WEEK_DAYS.every((day) => !hasWorkOn(plan, day) && !restTextOn(plan, day));
 }
 
 /** ISO dates sort lexicographically, so plain comparison is a date comparison. */
@@ -51,7 +76,7 @@ function resolveStatus(
 
 type BuildWeekArgs = {
   /** Null when the physio has not written the week yet — every day is rest. */
-  days: WeeklyPlanDays | null;
+  plan: WeeklyPlan | null;
   completedDates: ISODate[];
   /** Any date inside the week to render. Defaults to now. */
   anchor?: Date;
@@ -62,7 +87,7 @@ type BuildWeekArgs = {
  * falls in. The plan is a template; the dates come from the calendar, so the
  * strip stays correct as days pass without any stored per-date rows.
  */
-export function buildWeek({ days, completedDates, anchor = new Date() }: BuildWeekArgs): WeekDay[] {
+export function buildWeek({ plan, completedDates, anchor = new Date() }: BuildWeekArgs): WeekDay[] {
   const monday = startOfWeek(anchor);
   const todayIso = toISODate(anchor);
   const done = new Set(completedDates);
@@ -70,16 +95,20 @@ export function buildWeek({ days, completedDates, anchor = new Date() }: BuildWe
   return WEEK_DAYS.map((dayOfWeek, index) => {
     const date = addDays(monday, index);
     const iso = toISODate(date);
-    const plan = toPlannedExercises(days?.[dayOfWeek] ?? []);
+    const lines = toPlannedExercises(plan?.days[dayOfWeek] ?? []);
+    const notes = notesOn(plan, dayOfWeek);
+    const isRest = lines.length === 0 && notes.length === 0;
 
     return {
       day_of_week: dayOfWeek,
       short_label: DAY_SHORT[dayOfWeek],
       date: date.getDate(),
       iso_date: iso,
-      status: resolveStatus(iso, todayIso, plan.length > 0, done.has(iso)),
+      status: resolveStatus(iso, todayIso, !isRest, done.has(iso)),
       is_today: iso === todayIso,
-      plan,
+      plan: lines,
+      notes,
+      rest_text: isRest ? restTextOn(plan, dayOfWeek) : null,
     };
   });
 }

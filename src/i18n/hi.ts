@@ -34,6 +34,9 @@ export const hi: Strings = {
     trainingDays: (count) => `${count} ट्रेनिंग दिन`,
     daySplit: (count) => `${count} ट्रेनिंग दिन · ${7 - count} आराम`,
     missingPrescriptions: (days) => `हर एक्सरसाइज़ का प्रिस्क्रिप्शन ज़रूरी है। ${days} देखें।`,
+    missingActivity: (days) => `हर नोट में गतिविधि लिखना ज़रूरी है। ${days} देखें।`,
+    dayContents: (exercises, notes) =>
+      [exercises > 0 ? `${exercises} एक्सरसाइज़` : '', notes > 0 ? `${notes} नोट` : ''].filter(Boolean).join(' · '),
     listSeparator: ', ',
     lastCheckIns: (count) => `पिछले ${count} चेक-इन · कम बेहतर है`,
     weekAvg: '7 दिन का औसत',
@@ -184,7 +187,8 @@ export const hi: Strings = {
 
   weekStrip: {
     title: 'यह हफ़्ता',
-    dayA11y: (day, date, count) => `${day} ${date}, ${count === 0 ? 'आराम' : `${count} एक्सरसाइज़`}`,
+    dayA11y: (day, date, contents) => `${day} ${date}, ${contents}`,
+    rest: 'आराम',
     editSchedule: 'शेड्यूल बदलें',
   },
 
@@ -203,6 +207,7 @@ export const hi: Strings = {
   sessionSummary: {
     start: 'सेशन शुरू करें',
     exercises: 'एक्सरसाइज़',
+    notes: 'नोट्स',
     duration: 'अवधि',
     minutes: (minutes) => `${minutes} मिनट`,
   },
@@ -219,7 +224,6 @@ export const hi: Strings = {
     tooOldNote: (days) =>
       `सेशन ज़्यादा से ज़्यादा ${days} दिन पीछे तक लॉग किए जा सकते हैं। वह दिन उससे भी पहले का है।`,
     progress: (done, total) => `${total} में से ${done} एक्सरसाइज़ पूरी`,
-    count: (count) => `${count} एक्सरसाइज़`,
     notLogged: ' · अभी लॉग नहीं हुआ',
     undo: 'वापस लें — अधूरा मार्क करें',
     finish: 'सेशन पूरा करें',
@@ -757,22 +761,47 @@ export const hi: Strings = {
     saveWeek: (count) => `हफ़्ता सेव करें · ${count} ट्रेनिंग दिन`,
     unsaved: 'बदलाव अभी सेव नहीं हुए हैं।',
     clientSees: 'क्लाइंट को अपनी होम स्क्रीन पर यही दिखेगा।',
+    goneExercises: (items, count) =>
+      count === 1
+        ? `${items} अब लाइब्रेरी में नहीं है। उसे हटाएँ, फिर सेव करें।`
+        : `${items} अब लाइब्रेरी में नहीं हैं। उन्हें हटाएँ, फिर सेव करें।`,
+    goneItem: (name, day) => `${day} की “${name}”`,
   },
 
   weekOverview: {
     empty: 'अभी हफ़्ता नहीं लिखा गया। जब तक नहीं लिखा जाता, हर दिन आराम दिखेगा।',
     dayA11y: (day, names) => `${day}: ${names || 'आराम'}`,
     rest: 'आराम',
+    removed: (name) => `${name} (हटाई गई)`,
     lastWrittenBy: (name) => `आख़िरी बार ${name} ने लिखा`,
   },
 
   weekEditor: {
-    dayA11y: (day, count) => `${day}, ${count === 0 ? 'आराम' : `${count} एक्सरसाइज़`}`,
+    dayA11y: (day, contents) => `${day}, ${contents || 'आराम'}`,
     noDays: 'अभी कोई ट्रेनिंग दिन नहीं। एक दिन चुनें और एक्सरसाइज़ जोड़ें।',
     makeRest: 'इसे आराम का दिन बनाएँ',
     restDay: 'आराम का दिन',
-    restNote: (day) => `${day} को ट्रेनिंग का दिन बनाने के लिए एक्सरसाइज़ जोड़ें, या किसी रूटीन से शुरू करें।`,
+    restNote: (day) =>
+      `${day} को ट्रेनिंग का दिन बनाने के लिए एक्सरसाइज़ या नोट जोड़ें, या किसी रूटीन से शुरू करें।`,
+    restText: {
+      label: 'क्लाइंट को क्या दिखेगा',
+      note: 'ख़ाली छोड़ने पर आराम के दिन वाला सामान्य टेक्स्ट दिखेगा।',
+      plain: 'आराम',
+      activeRecovery: 'एक्टिव रिकवरी',
+      followUp: 'फ़ॉलो-अप',
+      titlePlaceholder: 'आराम का दिन',
+      messagePlaceholder: 'आराम भी प्लान का हिस्सा है।',
+      titleA11y: 'आराम के दिन का शीर्षक',
+      messageA11y: 'आराम के दिन का संदेश',
+      activeRecoveryTitle: 'एक्टिव रिकवरी का दिन',
+      activeRecoveryMessage:
+        'आज हल्के-फुल्के सक्रिय रहें: 20–30 मिनट की सैर, हल्की स्ट्रेचिंग या थोड़ी मोबिलिटी। कुछ भी भारी नहीं।',
+      followUpTitle: 'फ़ॉलो-अप का दिन',
+      followUpMessage:
+        'आज आपका फ़ॉलो-अप का दिन है। अपने फ़िज़ियो के साथ फ़ॉलो-अप सेशन बुक करें, ताकि वे आपकी प्रगति देख सकें और अगला कदम तय कर सकें।',
+    },
     unknown: 'अनजान एक्सरसाइज़',
+    goneNote: 'अब लाइब्रेरी में नहीं है। हफ़्ता सेव करने के लिए इसे हटाएँ।',
     moveUp: 'ऊपर ले जाएँ',
     moveDown: 'नीचे ले जाएँ',
     remove: 'हटाएँ',
@@ -782,12 +811,30 @@ export const hi: Strings = {
     copy: 'दिनों में कॉपी',
     addTo: (day) => `${day} में जोड़ें`,
     startFrom: (day) => `${day} किस रूटीन से शुरू करें`,
-    routineNote: 'इस दिन पर जो है, उसकी जगह ले लेगा। बाद में भी जोड़-घटा और क्रम बदल सकते हैं।',
+    routineNote: 'इस दिन की एक्सरसाइज़ की जगह ले लेगा। बाद में भी जोड़-घटा और क्रम बदल सकते हैं।',
     routineMeta: (count, minutes) => `${count} एक्सरसाइज़ · लगभग ${minutes} मिनट`,
     copyTitle: (day) => `${day} को कॉपी करें`,
-    copyNote: 'डॉट वाले दिन पर पहले से काम है — कॉपी करने पर वह बदल जाएगा।',
+    copyNote: 'डॉट वाले दिन पर पहले से कुछ लिखा है — कॉपी करने पर वह बदल जाएगा।',
     chooseDays: 'दिन चुनें',
     copyTo: (count) => `${count} दिन में कॉपी करें`,
+  },
+
+  notes: {
+    title: 'नोट्स',
+    today: 'आज के नोट्स',
+    hint: 'रनिंग, साइक्लिंग और बिना वीडियो वाला कोई भी काम। हर एक की अपनी लाइन।',
+    activity: 'गतिविधि',
+    duration: 'अवधि',
+    intensity: 'तीव्रता',
+    note: 'नोट',
+    activityPlaceholder: 'रनिंग',
+    durationPlaceholder: '20 मिनट',
+    intensityPlaceholder: 'हल्की रफ़्तार',
+    notePlaceholder: 'वैकल्पिक',
+    addRow: 'लाइन जोड़ें',
+    removeRow: (row) => `लाइन ${row} हटाएँ`,
+    cellA11y: (column, row) => `${column}, लाइन ${row}`,
+    limit: (max) => `एक दिन में ज़्यादा से ज़्यादा ${max} लाइनें।`,
   },
 
   picker: {

@@ -4,7 +4,9 @@ import { StyleSheet, View } from 'react-native';
 import { RequirePermission } from '@/access';
 import {
   PlanDraft,
+  daysMissingActivity,
   daysMissingPrescriptions,
+  goneExercises,
   draftEquals,
   draftFromPlan,
   draftToPayload,
@@ -14,7 +16,7 @@ import { adminApi } from '@/api';
 import { PageHeader } from '@/components/common';
 import { WeeklyPlanEditor } from '@/components/plan';
 import { Button, Card, Loader, Screen, Text } from '@/components/ui';
-import { mock } from '@/data';
+import { mock, nameFromExerciseId } from '@/data';
 import { useDirectory } from '@/directory/DirectoryProvider';
 import { useExerciseLibrary } from '@/exercises';
 import { useRemote } from '@/hooks/useRemote';
@@ -47,11 +49,24 @@ function PlanEditorScreen() {
 
   const dirty = !!draft && !!loaded && !draftEquals(draft, loaded);
   const missing = draft ? daysMissingPrescriptions(draft) : [];
+  const missingActivity = draft ? daysMissingActivity(draft) : [];
+  const gone = draft ? goneExercises(draft) : [];
 
   const save = async () => {
     if (!draft || !id || saving) return;
+    if (gone.length > 0) {
+      const items = gone.map((item) =>
+        t.planScreen.goneItem(nameFromExerciseId(item.exercise_id), t.days.long[item.day])
+      );
+      setError(t.planScreen.goneExercises(items.join(t.common.listSeparator), gone.length));
+      return;
+    }
     if (missing.length > 0) {
       setError(t.common.missingPrescriptions(missing.map((d) => t.days.long[d]).join(t.common.listSeparator)));
+      return;
+    }
+    if (missingActivity.length > 0) {
+      setError(t.common.missingActivity(missingActivity.map((d) => t.days.long[d]).join(t.common.listSeparator)));
       return;
     }
     setSaving(true);

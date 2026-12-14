@@ -1,5 +1,6 @@
 import {
   AssignedExercise,
+  DayNote,
   DayOfWeek,
   Exercise,
   ISODate,
@@ -7,6 +8,7 @@ import {
   LearnTopic,
   Program,
   ProgressionLevel,
+  RestDayText,
   Routine,
   SessionExercise,
   SessionType,
@@ -58,6 +60,9 @@ export type WeeklyPlanResponse = WeeklyPlan;
 /** PUT /admin/clients/:id/plan. Days left out are rest; order in the list is the order. */
 export type UpdatePlanPayload = {
   days: Partial<Record<DayOfWeek, { exercise_id: string; prescription: string }[]>>;
+  notes: Partial<Record<DayOfWeek, DayNote[]>>;
+  /** Rest days only: the server drops text sent for a day that has work. */
+  rest_days: Partial<Record<DayOfWeek, RestDayText>>;
 };
 
 export type RoutineResponse = Routine;

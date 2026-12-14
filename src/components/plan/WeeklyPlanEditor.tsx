@@ -2,17 +2,25 @@ import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import {
+  MAX_NOTES_PER_DAY,
   PlanDraft,
   addExercises,
+  addNote,
   applyRoutine,
   clearDay,
   copyDay,
+  dayHasWork,
+  hasRestText,
   moveLine,
   removeLine,
+  removeNote,
   resolveLines,
+  setNoteCell,
   setPrescription,
+  setRestText,
+  trainingDayCount,
 } from '@/admin/planDraft';
-import { DayOfWeek, Exercise, Routine, WEEK_DAYS } from '@/data';
+import { DayOfWeek, Exercise, Routine, WEEK_DAYS, nameFromExerciseId } from '@/data';
 import { isPublished } from '@/exercises';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
@@ -20,6 +28,8 @@ import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
 import { Text } from '../ui/Text';
 import { ExercisePicker } from './ExercisePicker';
+import { NotesEditor } from './NotesEditor';
+import { RestDayEditor } from './RestDayEditor';
 
 type WeeklyPlanEditorProps = {
   draft: PlanDraft;
@@ -32,9 +42,10 @@ type Sheet = null | 'add' | 'routine' | 'copy';
 
 /**
  * The coach's week builder: pick a day, put exercises on it, say how much of
- * each. Purely controlled — the screen owns the draft and the save button, so
- * the same editor serves account creation and a later edit without knowing
- * which it is in.
+ * each, add notes for work with no video, or write what a rest day says.
+ * Purely controlled — the screen owns the draft and the save button, so the
+ * same editor serves account creation and a later edit without knowing which
+ * it is in.
  */
 export function WeeklyPlanEditor({ draft, onChange, exercises, routines }: WeeklyPlanEditorProps) {
   const { theme } = useTheme();
@@ -44,7 +55,10 @@ export function WeeklyPlanEditor({ draft, onChange, exercises, routines }: Weekl
   const [copyTargets, setCopyTargets] = useState<DayOfWeek[]>([]);
   const dayName = t.days.long[day];
 
-  const lines = useMemo(() => resolveLines(draft[day], exercises), [draft, day, exercises]);
+  const lines = useMemo(() => resolveLines(draft.days[day], exercises), [draft, day, exercises]);
+  const notes = draft.notes[day];
+  // An added row hides the rest box at once, before anything is typed into it.
+  const isRest = lines.length === 0 && notes.length === 0;
   // Every movement resolves a line already on the week; only filmed, visible
   // ones can be added.
   const publishable = useMemo(() => exercises.filter(isPublished), [exercises]);
@@ -56,7 +70,7 @@ export function WeeklyPlanEditor({ draft, onChange, exercises, routines }: Weekl
       .map((routine) => ({ ...routine, exercises: routine.exercises.filter((line) => ids.has(line.exercise_id)) }))
       .filter((routine) => routine.exercises.length > 0);
   }, [routines, publishable]);
-  const trainingDays = WEEK_DAYS.filter((d) => draft[d].length > 0).length;
+  const trainingDays = trainingDayCount(draft);
 
   return (
     <View style={styles.wrap}>
@@ -69,14 +83,20 @@ export function WeeklyPlanEditor({ draft, onChange, exercises, routines }: Weekl
       >
         {WEEK_DAYS.map((d) => {
           const active = d === day;
-          const count = draft[d].length;
+          const count = draft.days[d].length + draft.notes[d].length;
+          const hasGone = draft.days[d].some((line) => line.gone);
           return (
             <Pressable
               key={d}
               onPress={() => setDay(d)}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
-              accessibilityLabel={t.weekEditor.dayA11y(t.days.long[d], count)}
+              accessibilityLabel={t.weekEditor.dayA11y(
+                t.days.long[d],
+                count === 0 && hasRestText(draft, d)
+                  ? draft.rest[d].title.trim() || t.weekEditor.restDay
+                  : t.common.dayContents(draft.days[d].length, draft.notes[d].length)
+              )}
               style={({ pressed }) => [
                 styles.dayTab,
                 {
@@ -90,9 +110,19 @@ export function WeeklyPlanEditor({ draft, onChange, exercises, routines }: Weekl
               <Text variant="caption" color={active ? 'accentText' : 'textSecondary'}>
                 {t.days.short[d]}
               </Text>
-              <Text variant="bodyStrong" color={count === 0 ? 'textMuted' : 'textPrimary'}>
-                {count === 0 ? '—' : count}
-              </Text>
+              {count === 0 && hasRestText(draft, d) ? (
+                // A rest day with its own words, e.g. a follow-up day.
+                <Ionicons
+                  name="chatbubble-ellipses-outline"
+                  size={18}
+                  color={theme.colors.textMuted}
+                  style={styles.restMark}
+                />
+              ) : (
+                <Text variant="bodyStrong" color={hasGone ? 'danger' : count === 0 ? 'textMuted' : 'textPrimary'}>
+                  {count === 0 ? '—' : count}
+                </Text>
+              )}
             </Pressable>
           );
         })}
@@ -107,7 +137,7 @@ export function WeeklyPlanEditor({ draft, onChange, exercises, routines }: Weekl
         <Text variant="heading" style={styles.dayTitle}>
           {dayName}
         </Text>
-        {lines.length > 0 ? (
+        {!isRest ? (
           <Pressable onPress={() => onChange(clearDay(draft, day))} hitSlop={8} accessibilityRole="button">
             <Text variant="caption" color="textSecondary">
               {t.weekEditor.makeRest}
@@ -116,7 +146,7 @@ export function WeeklyPlanEditor({ draft, onChange, exercises, routines }: Weekl
         ) : null}
       </View>
 
-      {lines.length === 0 ? (
+      {isRest ? (
         <Card variant="alt" style={styles.rest}>
           <Ionicons name="moon-outline" size={22} color={theme.colors.textMuted} />
           <Text variant="bodyStrong" align="center" style={styles.restTitle}>
@@ -125,8 +155,10 @@ export function WeeklyPlanEditor({ draft, onChange, exercises, routines }: Weekl
           <Text variant="caption" color="textSecondary" align="center">
             {t.weekEditor.restNote(dayName)}
           </Text>
+          <View style={[styles.restRule, { backgroundColor: theme.colors.border }]} />
+          <RestDayEditor value={draft.rest[day]} onChange={(text) => onChange(setRestText(draft, day, text))} />
         </Card>
-      ) : (
+      ) : lines.length === 0 ? null : (
         <View style={styles.lines}>
           {lines.map(({ line, exercise: stored }, index) => {
             const exercise = stored ? localize.exercise(stored) : null;
@@ -137,7 +169,11 @@ export function WeeklyPlanEditor({ draft, onChange, exercises, routines }: Weekl
                   styles.line,
                   {
                     backgroundColor: theme.colors.surface,
-                    borderColor: line.prescription.trim() ? theme.colors.border : theme.colors.accentBorder,
+                    borderColor: line.gone
+                      ? theme.colors.danger
+                      : line.prescription.trim()
+                        ? theme.colors.border
+                        : theme.colors.accentBorder,
                     borderRadius: theme.radius.md,
                   },
                 ]}
@@ -154,11 +190,11 @@ export function WeeklyPlanEditor({ draft, onChange, exercises, routines }: Weekl
                     </Text>
                   </View>
                   <View style={styles.lineBody}>
-                    <Text variant="bodyStrong" numberOfLines={1}>
-                      {exercise?.name ?? t.weekEditor.unknown}
+                    <Text variant="bodyStrong" color={line.gone ? 'danger' : 'textPrimary'} numberOfLines={1}>
+                      {line.gone ? nameFromExerciseId(line.exercise_id) : (exercise?.name ?? t.weekEditor.unknown)}
                     </Text>
-                    <Text variant="caption" color="textSecondary" numberOfLines={1}>
-                      {exercise?.focus ?? line.exercise_id}
+                    <Text variant="caption" color="textSecondary" numberOfLines={line.gone ? 2 : 1}>
+                      {line.gone ? t.weekEditor.goneNote : (exercise?.focus ?? line.exercise_id)}
                     </Text>
                   </View>
                   <View style={styles.lineActions}>
@@ -230,7 +266,7 @@ export function WeeklyPlanEditor({ draft, onChange, exercises, routines }: Weekl
           <Button
             label={t.weekEditor.copy}
             variant="secondary"
-            disabled={lines.length === 0}
+            disabled={isRest && !hasRestText(draft, day)}
             onPress={() => {
               setCopyTargets([]);
               setSheet('copy');
@@ -243,7 +279,7 @@ export function WeeklyPlanEditor({ draft, onChange, exercises, routines }: Weekl
       <ExercisePicker
         visible={sheet === 'add'}
         exercises={publishable}
-        lockedIds={draft[day].map((line) => line.exercise_id)}
+        lockedIds={draft.days[day].map((line) => line.exercise_id)}
         title={t.weekEditor.addTo(dayName)}
         onClose={() => setSheet(null)}
         onConfirm={(ids) => {
@@ -334,7 +370,7 @@ export function WeeklyPlanEditor({ draft, onChange, exercises, routines }: Weekl
                 >
                   <Text variant="caption" color={on ? 'accentText' : 'textSecondary'}>
                     {t.days.short[d]}
-                    {draft[d].length > 0 ? ' •' : ''}
+                    {dayHasWork(draft, d) || hasRestText(draft, d) ? ' •' : ''}
                   </Text>
                 </Pressable>
               );
@@ -354,6 +390,16 @@ export function WeeklyPlanEditor({ draft, onChange, exercises, routines }: Weekl
           />
         </Card>
       ) : null}
+
+      {/* ---- Notes: work with no video, a row each ---- */}
+      <NotesEditor
+        rows={notes}
+        onChangeCell={(index, column, value) => onChange(setNoteCell(draft, day, index, column, value))}
+        onRemove={(index) => onChange(removeNote(draft, day, index))}
+        onAdd={() => onChange(addNote(draft, day))}
+        canAdd={notes.length < MAX_NOTES_PER_DAY}
+        maxRows={MAX_NOTES_PER_DAY}
+      />
     </View>
   );
 }
@@ -367,6 +413,8 @@ const styles = StyleSheet.create({
   dayTitle: { flex: 1 },
   rest: { alignItems: 'center', paddingVertical: 28, gap: 6 },
   restTitle: { marginTop: 4 },
+  restRule: { alignSelf: 'stretch', height: 1, marginTop: 14, marginBottom: 10 },
+  restMark: { height: 22, lineHeight: 22 },
   lines: { gap: 10 },
   line: { borderWidth: 1, padding: 12, gap: 10 },
   lineTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },

@@ -11,6 +11,7 @@ import {
   buildWeek,
   newId,
   parseISODate,
+  planIsEmpty,
   toISODate,
   todayISO,
 } from '@/data';
@@ -30,7 +31,7 @@ export type Result = { ok: true } | { ok: false; error: string };
 type PlanContextValue = {
   /** The week as the physio wrote it, or null before it has loaded or been written. */
   plan: WeeklyPlan | null;
-  /** True once the physio has put work on at least one day. */
+  /** True once the physio has written anything: work on a day, or a rest day's own text. */
   hasPlan: boolean;
   /** This calendar week, Monday → Sunday, with real dates and statuses. */
   week: WeekDay[];
@@ -106,7 +107,7 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
   }, [reload]);
 
   const week = useMemo(
-    () => buildWeek({ days: plan?.days ?? null, completedDates: completed, anchor: parseISODate(todayIso) }),
+    () => buildWeek({ plan, completedDates: completed, anchor: parseISODate(todayIso) }),
     [plan, completed, todayIso]
   );
 
@@ -115,7 +116,7 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
       const inThisWeek = week.find((d) => d.iso_date === iso);
       if (inThisWeek) return inThisWeek;
       // Another week: same template, different dates.
-      const other = buildWeek({ days: plan?.days ?? null, completedDates: completed, anchor: parseISODate(iso) });
+      const other = buildWeek({ plan, completedDates: completed, anchor: parseISODate(iso) });
       return other.find((d) => d.iso_date === iso) ?? other[0];
     },
     [week, plan, completed]
@@ -178,7 +179,7 @@ export function PlanProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<PlanContextValue>(
     () => ({
       plan,
-      hasPlan: !!plan && Object.values(plan.days).some((lines) => lines.length > 0),
+      hasPlan: !planIsEmpty(plan),
       week,
       today: week.find((d) => d.is_today) ?? null,
       todayIso,

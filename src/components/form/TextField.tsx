@@ -26,6 +26,8 @@ type TextFieldProps = {
   /** Only read when multiline; the field grows from here. */
   minHeight?: number;
   maxLength?: number;
+  /** For a field with no visible label. */
+  accessibilityLabel?: string;
 };
 
 export function TextField({
@@ -41,6 +43,7 @@ export function TextField({
   multiline = false,
   minHeight = 110,
   maxLength,
+  accessibilityLabel,
 }: TextFieldProps) {
   const { theme } = useTheme();
   const { fonts } = useI18n();
@@ -87,6 +90,7 @@ export function TextField({
           autoFocus={autoFocus}
           multiline={multiline}
           maxLength={maxLength}
+          accessibilityLabel={accessibilityLabel}
           textAlignVertical={multiline ? 'top' : 'center'}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}

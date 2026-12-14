@@ -3,7 +3,15 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { RequirePermission } from '@/access';
-import { PlanDraft, daysMissingPrescriptions, draftToPayload, emptyDraft, trainingDayCount } from '@/admin/planDraft';
+import {
+  PlanDraft,
+  daysMissingActivity,
+  daysMissingPrescriptions,
+  draftIsEmpty,
+  draftToPayload,
+  emptyDraft,
+  trainingDayCount,
+} from '@/admin/planDraft';
 import { PageHeader } from '@/components/common';
 import { TextField } from '@/components/form';
 import { WeeklyPlanEditor } from '@/components/plan';
@@ -54,12 +62,17 @@ function CreateUserForm() {
   const emailValid = /^\S+@\S+\.\S+$/.test(email.trim());
   const detailsValid = fullName.trim().length > 1 && emailValid && password.length >= MIN_PASSWORD;
   const missing = daysMissingPrescriptions(draft);
+  const missingActivity = daysMissingActivity(draft);
 
   const submit = async () => {
     setError(null);
     if (!detailsValid || submitting) return;
     if (role === 'member' && missing.length > 0) {
       setError(t.common.missingPrescriptions(missing.map((d) => t.days.long[d]).join(t.common.listSeparator)));
+      return;
+    }
+    if (role === 'member' && missingActivity.length > 0) {
+      setError(t.common.missingActivity(missingActivity.map((d) => t.days.long[d]).join(t.common.listSeparator)));
       return;
     }
 
@@ -80,7 +93,8 @@ function CreateUserForm() {
     }
 
     let planError: string | null = null;
-    if (role === 'member' && trainingDayCount(draft) > 0) {
+    // Rest-day text alone is still worth saving, e.g. a follow-up day.
+    if (role === 'member' && !draftIsEmpty(draft)) {
       const saved = await replacePlan(created.value.id, draftToPayload(draft));
       if (!saved.ok) planError = saved.error;
     }
