@@ -1,5 +1,5 @@
 import { Exercise, ISODate, User, UserStatus } from '@/data';
-import { api } from './client';
+import { api, request } from './client';
 import { endpoints } from './endpoints';
 import { tokenStore } from './tokens';
 import {
@@ -12,6 +12,8 @@ import {
   ClientSummary,
   CreateExercisePayload,
   CreateUserPayload,
+  FreePage,
+  FreePageSettings,
   LogSessionPayload,
   MeResponse,
   ProgramContent,
@@ -112,6 +114,7 @@ export const contentApi = {
     api.get<ProgramContent>(endpoints.content.programContent(programId)),
   learn: (contentId: string) => api.get(endpoints.content.learn(contentId)),
   routines: () => api.get<RoutineResponse[]>(endpoints.content.routines),
+  freePage: () => request<FreePage>(endpoints.content.freePage, { anonymous: true }),
 };
 
 export const planApi = {
@@ -225,4 +228,9 @@ export const adminApi = {
       size_bytes: sizeBytes,
       file_name: fileName,
     }),
+
+  freePage: () => api.get<FreePageSettings>(endpoints.admin.freePage),
+
+  saveFreePage: (settings: FreePageSettings) =>
+    api.put<FreePageSettings>(endpoints.admin.freePage, settings),
 };

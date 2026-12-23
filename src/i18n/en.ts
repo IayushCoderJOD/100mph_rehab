@@ -65,6 +65,7 @@ export const en = {
   tabs: {
     index: 'Home',
     clients: 'Clients',
+    library: 'Exercise Library',
     plan: 'Plan',
     progress: 'Progress',
     learn: 'Learn',
@@ -323,6 +324,8 @@ export const en = {
     createClientSub: 'Provision access for a new member',
     library: 'Exercise Library',
     librarySub: 'Add exercises and upload their videos',
+    freePage: 'Free Page',
+    freePageSub: 'What visitors see without an account',
     membership: 'Your Membership',
     myAccount: 'My Account',
     myAccountSub: 'Email, phone, age, height and weight',
@@ -903,7 +906,7 @@ export const en = {
     stageSaving: 'Saving…',
     cancel: 'Cancel',
     needName: 'Give it a name.',
-    needCategory: 'Pick a category.',
+    needCategory: 'Pick at least one category.',
     chooseFirst: 'Choose a video first.',
     replaced: 'Video replaced. Clients see the new one from now on.',
     uploadedHidden: 'Video uploaded. The exercise is still hidden from the picker.',
@@ -959,7 +962,7 @@ export const en = {
       `Any video from a phone or camera, up to ${minutes} minutes. It is resized to 720p and compressed before it uploads. The sound is removed unless you choose to keep it.`,
     details: 'Details',
     name: 'NAME',
-    category: 'CATEGORY',
+    category: 'CATEGORIES · PICK ALL THAT FIT',
     focus: 'WHAT IT WORKS',
     sets: 'DEFAULT SETS',
     prerequisites: 'PREREQUISITES',
@@ -972,6 +975,52 @@ export const en = {
     createUpload: 'Create and Upload',
     create: 'Create Exercise',
     save: 'Save Changes',
+  },
+
+  /** What a visitor with no account sees. Its name and intro are the admin's own words. */
+  freePage: {
+    badge: 'FREE FOR EVERYONE',
+    noLogin: 'Free for everyone — no login needed',
+    backToApp: 'Back to App',
+    loadFailed: 'Could not load this page',
+    gone: 'This exercise is not on the free page any more.',
+    contactTitle: 'Need rehab for something specific?',
+    contactNote:
+      'These exercises are for general fitness. For a plan written for your injury or your goal, get in touch with us.',
+    contact: {
+      form: 'Fill in the Form',
+      whatsapp: 'Message on WhatsApp',
+      instagram: 'Message on Instagram',
+    },
+    disclaimer:
+      'General fitness exercises, not medical advice. If you have an injury or a health condition, ask a ' +
+      'doctor or physio before you start. Stop if anything causes sharp or unusual pain.',
+  },
+
+  freePageEditor: {
+    title: 'Free Page',
+    subtitle: 'The exercises anyone can watch without an account.',
+    olderApi: 'This server does not have the free page yet. It will work once the API is updated.',
+    show: 'Show this page',
+    showOn: 'The Log In screen has a button for it, with the name below.',
+    showOff: 'Off — the Log In screen has no button for it.',
+    name: 'PAGE NAME',
+    namePlaceholder: 'Free Trial',
+    intro: 'INTRO',
+    introPlaceholder: 'A line or two on who these exercises are for.',
+    exercises: (count: number) => `Exercises (${count})`,
+    none: 'No exercises yet. Add the ones everyone should be able to watch.',
+    notShown: 'Hidden or has no video — visitors do not see it',
+    add: 'Add Exercises',
+    moveUp: (name: string) => `Move ${name} up`,
+    moveDown: (name: string) => `Move ${name} down`,
+    remove: (name: string) => `Remove ${name}`,
+    needName: 'Give the page a name before showing it.',
+    needExercise: 'Add at least one exercise that has a video before showing it.',
+    save: 'Save Changes',
+    savedOn: 'Saved. The page is live.',
+    savedOff: 'Saved. The page is off.',
+    view: 'View the Page',
   },
 
   /** Raised by the video pipeline in src/exercises, shown on the editor. */

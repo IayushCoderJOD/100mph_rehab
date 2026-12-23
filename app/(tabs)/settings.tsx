@@ -83,7 +83,15 @@ export default function SettingsScreen() {
               icon="videocam-outline"
               title={t.settings.library}
               subtitle={t.settings.librarySub}
-              onPress={() => router.push('/admin/exercises')}
+              onPress={() => router.push('/(tabs)/library')}
+            />
+          ) : null}
+          {can('clients.assign_exercise') ? (
+            <SettingsRow
+              icon="earth-outline"
+              title={t.settings.freePage}
+              subtitle={t.settings.freePageSub}
+              onPress={() => router.push('/admin/free-page')}
             />
           ) : null}
         </SettingsSection>

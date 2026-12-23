@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, SectionList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CATEGORY_LABEL, EXERCISE_CATEGORIES, Exercise, ExerciseCategory } from '@/data';
+import { CATEGORY_LABEL, EXERCISE_CATEGORIES, Exercise, ExerciseCategory, categoriesOf } from '@/data';
 import { useHover } from '@/hooks/useHover';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
@@ -74,7 +74,7 @@ export function ExercisePicker({
 
   // Only offer chips for categories that actually have something on them.
   const shelves = useMemo<Shelf[]>(() => {
-    const present = new Set(exercises.map((e) => e.category));
+    const present = new Set(exercises.flatMap(categoriesOf));
     return ['all', ...EXERCISE_CATEGORIES.filter((c) => present.has(c))];
   }, [exercises]);
 
@@ -85,9 +85,13 @@ export function ExercisePicker({
     // language finds it: a coach reading Hindi still knows the English names.
     const matches = (shown: Exercise, stored: Exercise) =>
       !term ||
-      [shown.name, shown.focus, stored.name, stored.focus, t.categories[stored.category], CATEGORY_LABEL[stored.category]].some(
-        (text) => (text ?? '').toLowerCase().includes(term)
-      );
+      [
+        shown.name,
+        shown.focus,
+        stored.name,
+        stored.focus,
+        ...categoriesOf(stored).flatMap((c) => [t.categories[c], CATEGORY_LABEL[c]]),
+      ].some((text) => (text ?? '').toLowerCase().includes(term));
 
     const byName = (a: Exercise, b: Exercise) => a.name.localeCompare(b.name);
     const categories = shelf === 'all' ? EXERCISE_CATEGORIES : [shelf];
@@ -97,7 +101,8 @@ export function ExercisePicker({
         category,
         title: t.categories[category],
         data: exercises
-          .filter((e) => e.category === category)
+          // On "All" each movement is listed once, under its first category; a chip lists everything on that shelf.
+          .filter((e) => (shelf === 'all' ? categoriesOf(e)[0] === category : categoriesOf(e).includes(category)))
           .map((stored) => ({ stored, shown: localize.exercise(stored) }))
           .filter(({ stored, shown }) => matches(shown, stored))
           .map(({ shown }) => shown)
@@ -129,7 +134,9 @@ export function ExercisePicker({
             <Text variant="heading">{preview ? t.picker.preview : (title ?? t.picker.title)}</Text>
             <Text variant="caption" color="textSecondary">
               {preview
-                ? t.categories[preview.category]
+                ? categoriesOf(preview)
+                    .map((c) => t.categories[c])
+                    .join(', ')
                 : selected.length > 0
                   ? t.picker.selected(selected.length)
                   : shown === exercises.length

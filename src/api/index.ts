@@ -28,6 +28,8 @@ export type {
   CreateExercisePayload,
   CreateUserPayload,
   Entitlement,
+  FreePage,
+  FreePageSettings,
   LogSessionPayload,
   MeResponse,
   UpdateExercisePayload,

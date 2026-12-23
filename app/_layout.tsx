@@ -56,6 +56,8 @@ function RootNavigator() {
             has uninstalled the app must still be able to read them. */}
         <Stack.Screen name="privacy" />
         <Stack.Screen name="account-deletion" />
+        <Stack.Screen name="free/index" />
+        <Stack.Screen name="free/[id]" />
 
         <Stack.Protected guard={isAuthenticated}>
           <Stack.Screen name="(tabs)" />

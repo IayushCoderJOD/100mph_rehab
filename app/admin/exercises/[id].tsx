@@ -1,14 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { RequirePermission } from '@/access';
 import { ApiError, UpdateExercisePayload, adminApi, messageFor } from '@/api';
 import { PageHeader } from '@/components/common';
-import { TextField } from '@/components/form';
+import { SwitchRow, TextField } from '@/components/form';
 import { VideoPoster } from '@/components/session';
 import { Button, Card, Loader, Screen, Text } from '@/components/ui';
-import { EXERCISE_CATEGORIES, Exercise, ExerciseCategory } from '@/data';
+import { EXERCISE_CATEGORIES, Exercise, ExerciseCategory, categoriesOf } from '@/data';
 import {
   MAX_SOURCE_MINUTES,
   UploadCancelled,
@@ -28,7 +28,8 @@ import { useTheme } from '@/theme';
 
 type Form = {
   name: string;
-  category: ExerciseCategory | null;
+  /** Always in display order, so the same choice compares equal however it was tapped. */
+  categories: ExerciseCategory[];
   focus: string;
   suggested_sets: string;
   prerequisites: string;
@@ -36,11 +37,11 @@ type Form = {
   purpose: string;
 };
 
-type TextKey = Exclude<keyof Form, 'category'>;
+type TextKey = Exclude<keyof Form, 'categories'>;
 
 const EMPTY: Form = {
   name: '',
-  category: null,
+  categories: [],
   focus: '',
   suggested_sets: '',
   prerequisites: '',
@@ -53,7 +54,7 @@ const TEXT_KEYS: TextKey[] = ['name', 'focus', 'suggested_sets', 'prerequisites'
 function formFrom(exercise: Exercise): Form {
   return {
     name: exercise.name ?? '',
-    category: exercise.category ?? null,
+    categories: EXERCISE_CATEGORIES.filter((category) => categoriesOf(exercise).includes(category)),
     focus: exercise.focus ?? '',
     suggested_sets: exercise.suggested_sets ?? '',
     prerequisites: exercise.prerequisites ?? '',
@@ -68,7 +69,10 @@ function changesBetween(form: Form, saved: Form): UpdateExercisePayload {
   TEXT_KEYS.forEach((key) => {
     if (form[key].trim() !== saved[key].trim()) patch[key] = form[key].trim();
   });
-  if (form.category && form.category !== saved.category) patch.category = form.category;
+  if (form.categories.join() !== saved.categories.join()) {
+    patch.category = form.categories[0];
+    patch.categories = form.categories;
+  }
   return patch;
 }
 
@@ -131,8 +135,8 @@ function CategoryChip({ label, active, onPress }: { label: string; active: boole
     <Pressable
       {...hoverProps}
       onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ selected: active }}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: active }}
       style={[
         styles.chip,
         {
@@ -204,39 +208,6 @@ function UploadProgress({ stage, onCancel }: { stage: UploadStage; onCancel: () 
   );
 }
 
-function SwitchRow({
-  title,
-  caption,
-  value,
-  onValueChange,
-  disabled,
-}: {
-  title: string;
-  caption: string;
-  value: boolean;
-  onValueChange: (value: boolean) => void;
-  disabled: boolean;
-}) {
-  const { theme } = useTheme();
-  return (
-    <View style={styles.switchRow}>
-      <View style={styles.switchText}>
-        <Text variant="bodyStrong">{title}</Text>
-        <Text variant="caption" color="textSecondary">
-          {caption}
-        </Text>
-      </View>
-      <Switch
-        value={value}
-        onValueChange={onValueChange}
-        disabled={disabled}
-        trackColor={{ true: theme.colors.accent, false: theme.colors.borderStrong }}
-        accessibilityLabel={title}
-      />
-    </View>
-  );
-}
-
 function describe(err: unknown): string {
   if (err instanceof ApiError) return messageFor(err);
   if (err instanceof Error) return err.message;
@@ -259,7 +230,7 @@ function describe(err: unknown): string {
 function ExerciseEditor() {
   const router = useRouter();
   const { theme } = useTheme();
-  const dismiss = useDismiss('/admin/exercises');
+  const dismiss = useDismiss('/(tabs)/library');
   const { id } = useLocalSearchParams<{ id: string }>();
   const library = useExerciseLibrary();
   const { t } = useI18n();
@@ -307,9 +278,15 @@ function ExerciseEditor() {
 
   const set = (key: TextKey) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
 
+  const toggleCategory = (category: ExerciseCategory) =>
+    setForm((current) => ({
+      ...current,
+      categories: EXERCISE_CATEGORIES.filter((c) => current.categories.includes(c) !== (c === category)),
+    }));
+
   const problems: string[] = [];
   if (form.name.trim().length < 2) problems.push(copy.needName);
-  if (!form.category) problems.push(copy.needCategory);
+  if (form.categories.length === 0) problems.push(copy.needCategory);
 
   const patch = existing ? changesBetween(form, formFrom(existing)) : null;
   const hiddenChanged = !!existing && hidden !== !!existing.hidden;
@@ -434,7 +411,8 @@ function ExerciseEditor() {
       if (isNew) {
         const created = await adminApi.createExercise({
           name: form.name.trim(),
-          category: form.category as string,
+          category: form.categories[0],
+          categories: form.categories,
           focus: form.focus.trim() || undefined,
           suggested_sets: form.suggested_sets.trim() || undefined,
           prerequisites: form.prerequisites.trim() || undefined,
@@ -711,13 +689,13 @@ function ExerciseEditor() {
           <Text variant="label" color="textSecondary">
             {copy.category}
           </Text>
-          <View style={styles.chips} accessibilityRole="radiogroup">
+          <View style={styles.chips}>
             {EXERCISE_CATEGORIES.map((category) => (
               <CategoryChip
                 key={category}
                 label={t.categories[category]}
-                active={form.category === category}
-                onPress={() => setForm((current) => ({ ...current, category }))}
+                active={form.categories.includes(category)}
+                onPress={() => toggleCategory(category)}
               />
             ))}
           </View>
@@ -822,8 +800,6 @@ const styles = StyleSheet.create({
   categoryBlock: { gap: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 8, borderWidth: 1 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  switchText: { flex: 1, gap: 2 },
   messages: { marginTop: 18, gap: 6 },
   save: { marginTop: 24, marginBottom: 12 },
 });

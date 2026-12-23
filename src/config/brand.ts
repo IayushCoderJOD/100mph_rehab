@@ -50,3 +50,20 @@ export const socialLinks: SocialLink[] = [
     icon: 'globe-outline',
   },
 ];
+
+export type ContactLink = {
+  id: 'form' | 'whatsapp' | 'instagram';
+  url: string;
+  /** Ionicons glyph name. */
+  icon: string;
+};
+
+/**
+ * How a visitor on the free page asks for a rehab plan. A blank url hides its button.
+ * WhatsApp takes https://wa.me/<country code and number, digits only>.
+ */
+export const contactLinks: ContactLink[] = [
+  { id: 'form', url: '', icon: 'document-text-outline' },
+  { id: 'whatsapp', url: '', icon: 'logo-whatsapp' },
+  { id: 'instagram', url: 'https://www.instagram.com/100mph_', icon: 'logo-instagram' },
+];

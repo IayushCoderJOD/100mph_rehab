@@ -7,6 +7,7 @@ import { TextField } from '@/components/form';
 import { features } from '@/config/features';
 import { Button, Card, Logo, Screen, Text } from '@/components/ui';
 import { mock } from '@/data';
+import { useFreePage } from '@/freepage/useFreePage';
 import { useI18n } from '@/i18n';
 import { useTheme } from '@/theme';
 
@@ -15,6 +16,7 @@ export default function LoginScreen() {
   const { t } = useI18n();
   const router = useRouter();
   const { signInWithPassword, error: authError, notice } = useAuth();
+  const { page: freePage } = useFreePage();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -107,6 +109,14 @@ export default function LoginScreen() {
 
       <View style={styles.footer}>
         <Button label={t.login.logIn} onPress={handleSubmit} disabled={!valid} loading={loading} />
+        {freePage?.published ? (
+          <View style={styles.free}>
+            <Button label={freePage.title ?? ''} variant="secondary" onPress={() => router.push('/free')} />
+            <Text variant="caption" color="textSecondary" align="center">
+              {t.freePage.noLogin}
+            </Text>
+          </View>
+        ) : null}
         <Text variant="caption" color="textMuted" align="center" style={styles.note}>
           {t.login.note}
           {features.forgotPassword ? '' : t.login.noteReset}
@@ -163,6 +173,7 @@ const styles = StyleSheet.create({
   forgot: { alignSelf: 'flex-end' },
   error: { marginTop: 18 },
   footer: { marginTop: 40 },
+  free: { marginTop: 14, gap: 8 },
   note: { marginTop: 16 },
   legal: { marginTop: 12, lineHeight: 18 },
   demo: { marginTop: 28, gap: 10 },
