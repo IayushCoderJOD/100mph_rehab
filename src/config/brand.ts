@@ -63,7 +63,7 @@ export type ContactLink = {
  * WhatsApp takes https://wa.me/<country code and number, digits only>.
  */
 export const contactLinks: ContactLink[] = [
-  { id: 'form', url: '', icon: 'document-text-outline' },
-  { id: 'whatsapp', url: '', icon: 'logo-whatsapp' },
+  { id: 'form', url: 'https://forms.gle/aQb4a1HfsHrtNpwr8', icon: 'document-text-outline' },
+  { id: 'whatsapp', url: 'https://wa.me/919354602729', icon: 'logo-whatsapp' },
   { id: 'instagram', url: 'https://www.instagram.com/100mph_', icon: 'logo-instagram' },
 ];
