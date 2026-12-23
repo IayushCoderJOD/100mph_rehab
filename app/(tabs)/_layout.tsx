@@ -64,6 +64,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ tabBarIcon: icon('home') }} />
       <Tabs.Screen name="clients" options={{ href: adminOnly, tabBarIcon: icon('people') }} />
+      <Tabs.Screen name="library" options={{ href: adminOnly, tabBarIcon: icon('videocam') }} />
       <Tabs.Screen name="plan" options={{ href: memberOnly, tabBarIcon: icon('barbell') }} />
       <Tabs.Screen name="progress" options={{ href: memberOnly, tabBarIcon: icon('analytics') }} />
       <Tabs.Screen name="learn" options={{ href: learnHref, tabBarIcon: icon('book') }} />

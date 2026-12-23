@@ -1,4 +1,4 @@
-import { ExerciseCategory } from './types';
+import { Exercise, ExerciseCategory } from './types';
 
 /**
  * Display order for the picker: the order a physio would scan a library in,
@@ -12,7 +12,9 @@ export const EXERCISE_CATEGORIES: ExerciseCategory[] = [
   'ankle_calf',
   'upper_body',
   'mobility',
+  'endurance',
   'athletic',
+  'plyometrics',
 ];
 
 export const CATEGORY_LABEL: Record<ExerciseCategory, string> = {
@@ -23,5 +25,12 @@ export const CATEGORY_LABEL: Record<ExerciseCategory, string> = {
   ankle_calf: 'Ankle & Calf',
   upper_body: 'Shoulder & Upper Body',
   mobility: 'Mobility & Stretching',
+  endurance: 'Endurance',
   athletic: 'Speed & Agility',
+  plyometrics: 'Plyometrics',
 };
+
+/** Every shelf an exercise sits on. The built-in catalogue only names one. */
+export function categoriesOf(exercise: Exercise): ExerciseCategory[] {
+  return exercise.categories?.length ? exercise.categories : [exercise.category];
+}

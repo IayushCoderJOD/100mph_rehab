@@ -177,7 +177,9 @@ export type CreateUserPayload = {
 
 export type ExerciseFields = {
   name: string;
+  /** The first of `categories`, for an API that only knows one. */
   category: string;
+  categories: string[];
   focus?: string;
   prerequisites?: string;
   instructions?: string;
@@ -198,6 +200,21 @@ export type UpdateExercisePayload = Partial<ExerciseFields> & {
   video_has_sound?: boolean;
   /** Members hear the video. Only accepted for a video that has sound; a new video starts muted without it. */
   sound_on?: boolean;
+};
+
+/** What a visitor sees without an account. Empty while the page is off. */
+export type FreePage = {
+  published: boolean;
+  title: string | null;
+  intro: string | null;
+  exercises: Exercise[];
+};
+
+export type FreePageSettings = {
+  published: boolean;
+  title: string | null;
+  intro: string | null;
+  exercise_ids: string[];
 };
 
 export type UploadKind = 'video' | 'poster';

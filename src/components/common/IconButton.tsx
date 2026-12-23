@@ -10,6 +10,8 @@ type IconButtonProps = {
   color?: string;
   variant?: 'plain' | 'outline' | 'soft';
   style?: StyleProp<ViewStyle>;
+  disabled?: boolean;
+  accessibilityLabel?: string;
 };
 
 export function IconButton({
@@ -19,6 +21,8 @@ export function IconButton({
   color,
   variant = 'outline',
   style,
+  disabled = false,
+  accessibilityLabel,
 }: IconButtonProps) {
   const { theme } = useTheme();
   const { hovered, hoverProps } = useHover();
@@ -30,6 +34,9 @@ export function IconButton({
     <Pressable
       {...hoverProps}
       onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       hitSlop={8}
       style={({ pressed }) => [
         styles.base,
@@ -39,7 +46,7 @@ export function IconButton({
           backgroundColor: hovered ? theme.colors.surfaceAlt : background,
           borderColor: variant === 'outline' ? theme.colors.border : 'transparent',
           borderWidth: variant === 'outline' ? 1 : 0,
-          opacity: pressed ? 0.6 : 1,
+          opacity: disabled ? 0.3 : pressed ? 0.6 : 1,
         },
         style,
       ]}

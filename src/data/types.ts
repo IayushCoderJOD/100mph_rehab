@@ -145,14 +145,19 @@ export type ExerciseCategory =
   | 'ankle_calf'
   | 'upper_body'
   | 'mobility'
-  | 'athletic';
+  | 'endurance'
+  | 'athletic'
+  | 'plyometrics';
 
 export interface Exercise {
   id: UUID;
   /** The program it was written for. Null for movements an admin added. */
   program_id: UUID | null;
   name: string;
+  /** The first of `categories`. Read through categoriesOf(), which copes with either. */
   category: ExerciseCategory;
+  /** Every shelf it sits on. Missing from the built-in catalogue. */
+  categories?: ExerciseCategory[];
   /** One line on what it works, for the list and the guide subtitle. */
   focus: string;
   video_url: string | null;

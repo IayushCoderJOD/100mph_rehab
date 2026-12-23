@@ -48,6 +48,8 @@ export const endpoints = {
     routines: '/routines',
     /** GET — one lesson. */
     learn: (contentId: string) => `/learn/${contentId}`,
+    /** GET — public; what a visitor sees without an account. */
+    freePage: '/free-page',
   },
 
   plan: {
@@ -115,5 +117,8 @@ export const endpoints = {
     exercise: (exerciseId: string) => `/admin/exercises/${exerciseId}`,
     /** POST — a one-time URL to PUT a video or poster to. */
     exerciseUploads: '/admin/exercises/uploads',
+
+    /** GET the free page's settings. PUT saves them whole. */
+    freePage: '/admin/free-page',
   },
 } as const;
